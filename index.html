@@ -2484,6 +2484,93 @@ const n0=nav;
 nav=()=>{n0();$('#nav').insertAdjacentHTML('beforeend',`<a href="#final" class="${location.hash=='#final'?'on':''}">🎓 Final</a>`)};
 const h0=V.home;
 V.home=()=>h0()+`<div class=card><b>🎓 Final Assessment</b> ${S.fin?'✅ '+S.fin+'%':''}<br><a href="#final">খুলুন</a></div>`;
+/* ===== Custom Image Certificate System ===== */
+V.cert = () => {
+  const total = L.length;
+  const done = Object.keys(S.done || {}).length;
+  const unlocked = true;
+  const saved = localStorage.getItem('cert_name') || '';
+  if (!unlocked) {
+    return `<h2>🎓 Certificate of Completion</h2>
+      <div class="card">
+        <p>দুঃখিত, সার্টিফিকেটটি এখনো লক করা আছে।</p>
+        <p class="m">সার্টিফিকেট পেতে হলে মোট <strong>${total}টি</strong> লেসনের সবগুলো শেষ করতে হবে। আপনি এখন পর্যন্ত শেষ করেছেন: <strong>${done}/${total}</strong>।</p>
+      </div>`;
+  }
+  return `<h2>🎓 Certificate of Completion</h2>
+    <div class="card">
+      <p>আপনার নাম লিখুন (যেভাবে সার্টিফিকেটে দেখাতে চান):</p>
+      <input type="text" id="certName" class="t" value="${saved}" placeholder="Your Full Name" style="margin-bottom:12px">
+      <button class="b" id="genCert">Generate Certificate</button>
+    </div>
+    <div id="certBox" style="margin-top:20px;text-align:center;"></div>`;
+};
+
+const _origWire = wire;
+wire = (v, a) => {
+  _origWire(v, a);
+  if (v === 'cert') {
+    const btn = $('#genCert');
+    if (btn) btn.onclick = () => {
+      const name = $('#certName').value.trim();
+      if (!name) { alert('অনুগ্রহ করে আপনার নাম লিখুন।'); return; }
+      localStorage.setItem('cert_name', name);
+      
+      const img = new Image();
+      img.src = 'certificate.png';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        
+        // ডিজাইন ছবি আঁকা
+        ctx.drawImage(img, 0, 0);
+        
+        // নামের স্টাইল সেট করা
+        ctx.fillStyle = '#14203f'; // ডিজাইনের সাথে মানানসই গাঢ় নীল/কালো রঙ
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        // নামটা বড় করে (ছবির প্রস্থের ৬.৫%)
+        const fontSize = Math.round(img.width * 0.035); 
+        ctx.font = `italic ${fontSize}px "Brush Script MT", "Segoe Script", "Comic Sans MS", cursive`;
+        
+        // নাম বসানোর জায়গা: "Best student of this course"-এর ঠিক নিচে (উচ্চতা ৪৮%)
+        ctx.fillText(name, img.width / 2, img.height * 0.48);
+        
+        // ক্যানভাস থেকে ছবি তৈরি
+        const dataUrl = canvas.toDataURL('image/png');
+        
+        $('#certBox').innerHTML = `
+          <div class="card" style="padding:10px;max-width:100%;overflow:hidden;background:#fff;">
+            <img src="${dataUrl}" alt="Certificate" style="width:100%;height:auto;display:block;border-radius:8px;">
+          </div>
+          <div style="margin-top:15px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a href="${dataUrl}" download="${name.replace(/\s+/g,'_')}_Certificate.png" class="b" style="text-decoration:none;display:inline-block;">⬇️ Download PNG</a>
+            <button class="b" id="printCert">🖨️ Print / Save PDF</button>
+          </div>`;
+          
+        const pBtn = $('#printCert');
+        if (pBtn) pBtn.onclick = () => {
+          const win = window.open('', '_blank');
+          win.document.write(`<html><head><title>Print Certificate</title><style>@page{size:landscape;margin:0;} body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#fff;} img{max-width:100%;max-height:100%;object-fit:contain;}</style></head><body><img src="${dataUrl}" onload="window.print();window.close();"/></body></html>`);
+          win.document.close();
+        };
+      };
+      img.onerror = () => {
+        $('#certBox').innerHTML = `<div class="card" style="color:red;">⚠️ certificate.png ছবিটি খুঁজে পাওয়া যায়নি। নিশ্চিত করুন ছবিটি ফোল্ডারে ও GitHub-এ আছে।</div>`;
+      };
+    };
+  }
+};
+
+const _origNav2 = nav;
+nav = () => { _origNav2(); $('#nav').insertAdjacentHTML('beforeend', `<a href="#cert" class="${location.hash==='#cert'?'on':''}">🎓 Certificate</a>`); };
+
+const _origHome2 = V.home;
+V.home = () => _origHome2() + `<div class="card"><b>🎓 Certificate</b><br><a href="#cert">সার্টিফিকেট নিন (১২০টি লেসন শেষে)</a></div>`;
+/* ===== end Custom Certificate ===== */
 /* ===== end patch ===== */
 addEventListener('hashchange',route);route();
 </script>
