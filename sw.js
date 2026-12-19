@@ -1,4 +1,4 @@
-const CACHE = 'englishpath-v1';
+const CACHE = 'englishpath-v3';
 const FILES = [
   './',
   './index.html',
